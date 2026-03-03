@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Automatic Timetable Generator</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-100: #dbeafe;
+      --border: #e5e7eb;
+      --accent: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      padding: 24px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+    header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.95rem;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #fff;
+      font-size: 0.9rem;
+    }
+    .chip button {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.success {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .grid {
+      width: 100%;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    th {
+      background: var(--primary-100);
+      color: var(--text);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    td.slot {
+      height: 56px;
+      cursor: pointer;
+      position: relative;
+    }
+    td.slot:hover {
+      background: #f9fafb;
+    }
+    .subject-pill {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #1e3a8a;
+      font-size: 0.9rem;
+      border: 1px solid #c7d2fe;
+    }
+    .note {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 16px;
+    }
+    .flex {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .grow { flex: 1; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Automatic Timetable Generator</h1>
+    <p>Define days, time slots, and subjects—then auto‑fill or edit by clicking cells. Save, load, and export.</p>
+  </header>
+
+  <div class="container">
+    <!-- Controls -->
+    <section class="card">
+      <h2>Setup</h2>
+
+      <div class="row">
+        <div>
+          <label>Days (comma separated)</label>
+          <input id="daysInput" placeholder="Mon, Tue, Wed, Thu, Fri" />
+        </div>
+        <div>
+          <label>Time slots (comma separated)</label>
+          <input id="slotsInput" placeholder="9:00-10:00, 10:00-11:00, 11:00-12:00" />
+        </div>
+      </div>
+
+      <div>
+        <label>Subjects (one per line, optional teacher after a dash)</label>
+        <textarea id="subjectsInput" placeholder="Math - Mr. Ali
+Physics - Ms. Sara
+English"></textarea>
+      </div>
+
+      <div class="btns">
+        <button class="primary" id="buildGridBtn">Build timetable</button>
+        <button id="clearGridBtn">Clear grid</button>
+      </div>
+
+      <hr style="margin:16px 0; border:none; border-top:1px solid var(--border)" />
+
+      <h2>Auto assign</h2>
+      <div class="row">
+        <div>
+          <label>Max sessions per subject</label>
+          <input id="maxSessionsInput" type="number" min="1" value="3" />
+        </div>
+        <div>
+          <label>Avoid consecutive same subject</label>
+          <select id="avoidConsecutive">
+            <option value="yes" selected>Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="success" id="autoFillBtn">Auto fill</button>
+        <button id="shuffleBtn">Shuffle</button>
+      </div>
+
+      <p class="note">Tip: Click any cell to set or change a subject. Double‑click to clear.</p>
+
+      <hr style="margin:16px 0; border:none; border-top:1px solid var(--border)" />
+
+      <h2>Save & export</h2>
+      <div class="btns">
+        <button id="saveBtn">Save</button>
+        <button id="loadBtn">Load</button>
+        <button id="exportCsvBtn">Export CSV</button>
+        <button class="danger" id="resetBtn">Reset all</button>
+      </div>
+    </section>
+
+    <!-- Timetable -->
+    <section class="card">
+      <h2>Timetable</h2>
+      <div id="subjectsChips" class="chips"></div>
+      <div class="grid" id="gridWrapper">
+        <table id="timetable"></table>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer">Made with HTML, CSS, and JavaScript—no libraries.</div>
+
+  <script>
+    // State
+    let days = [];
+    let slots = [];
+    let subjects = []; // { name, teacher? }
+    let grid = [];     // 2D: [dayIndex][slotIndex] = subjectName or ""
+
+    // Helpers
+    const byId = (id) => document.getElementById(id);
+    const unique = (arr) => [...new Set(arr.map(s => s.trim()).filter(Boolean))];
+    const parseSubjects = (text) => {
+      return unique(text.split("\n")).map(line => {
+        const [name, teacher] = line.split(" - ").map(s => s?.trim());
+        return { name, teacher: teacher || "" };
+      });
+    };
+
+    const renderChips = () => {
+      const wrap = byId("subjectsChips");
+      wrap.innerHTML = "";
+      subjects.forEach(s => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.innerHTML = `
+          <span>${s.name}${s.teacher ? " — " + s.teacher : ""}</span>
+          <button title="Remove">&times;</button>
+        `;
+        chip.querySelector("button").onclick = () => {
+          subjects = subjects.filter(x => x.name !== s.name);
+          renderChips();
+        };
+        wrap.appendChild(chip);
+      });
+    };
+
+    const buildGrid = () => {
+      const daysInput = byId("daysInput").value || "Mon, Tue, Wed, Thu, Fri";
+      const slotsInput = byId("slotsInput").value || "9:00-10:00, 10:00-11:00, 11:00-12:00";
+      const subjectsInput = byId("subjectsInput").value;
+
+      days = unique(daysInput.split(","));
+      slots = unique(slotsInput.split(","));
+      subjects = parseSubjects(subjectsInput || "Math\nPhysics\nEnglish");
+
+      grid = Array.from({ length: days.length }, () =>
+        Array.from({ length: slots.length }, () => "")
+      );
+
+      renderChips();
+      renderTable();
+    };
+
+    const renderTable = () => {
+      const table = byId("timetable");
+      table.innerHTML = "";
+
+      // Header
+      const thead = document.createElement("thead");
+      const hrow = document.createElement("tr");
+      hrow.innerHTML = `<th>Time \\ Day</th>` + days.map(d => `<th>${d}</th>`).join("");
+      thead.appendChild(hrow);
+      table.appendChild(thead);
+
+      // Body
+      const tbody = document.createElement("tbody");
+      slots.forEach((slotLabel, sIdx) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<th>${slotLabel}</th>`;
+        days.forEach((_, dIdx) => {
+          const td = document.createElement("td");
+          td.className = "slot";
+          const val = grid[dIdx][sIdx];
+          td.innerHTML = val ? `<span class="subject-pill">${val}</span>` : "";
+          td.title = "Click to set subject, double‑click to clear";
+
+          // Click to set
+          td.onclick = () => {
+            const choice = prompt(
+              "Enter subject name (or leave empty to cancel):\n\n" +
+              subjects.map(s => "- " + s.name).join("\n")
+            );
+            if (choice === null) return;
+            const name = choice.trim();
+            if (!name) return;
+            grid[dIdx][sIdx] = name;
+            renderTable();
+          };
+          // Double click to clear
+          td.ondblclick = () => {
+            grid[dIdx][sIdx] = "";
+            renderTable();
+          };
+          row.appendChild(td);
+        });
+        tbody.appendChild(row);
+      });
+      table.appendChild(tbody);
+    };
+
+    // Auto fill with simple constraints
+    const autoFill = () => {
+      if (!days.length || !slots.length || !subjects.length) {
+        alert("Build the timetable first.");
+        return;
+      }
+      const maxSessions = Math.max(1, parseInt(byId("maxSessionsInput").value || "3", 10));
+      const avoidConsec = byId("avoidConsecutive").value === "yes";
+
+      // Count allocations per subject
+      const counts = Object.fromEntries(subjects.map(s => [s.name, 0]));
+
+      // Simple greedy fill
+      for (let d = 0; d < days.length; d++) {
+        for (let s = 0; s < slots.length; s++) {
+          if (grid[d][s]) continue; // keep existing
+          const prev = s > 0 ? grid[d][s - 1] : "";
+          // pick subject with min count that respects constraints
+          const candidates = subjects
+            .filter(sub => counts[sub.name] < maxSessions)
+            .sort((a, b) => counts[a.name] - counts[b.name]);
+
+          let chosen = "";
+          for (const sub of candidates) {
+            if (avoidConsec && prev === sub.name) continue;
+            chosen = sub.name;
+            break;
+          }
+          grid[d][s] = chosen || ""; // may remain empty if all exceed max
+          if (chosen) counts[chosen]++;
+        }
+      }
+      renderTable();
+    };
+
+    const shuffleGrid = () => {
+      // Flatten, shuffle, reassign
+      const flat = [];
+      for (let d = 0; d < days.length; d++) {
+        for (let s = 0; s < slots.length; s++) {
+          flat.push(grid[d][s]);
+        }
+      }
+      for (let i = flat.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [flat[i], flat[j]] = [flat[j], flat[i]];
+      }
+      let k = 0;
+      for (let d = 0; d < days.length; d++) {
+        for (let s = 0; s < slots.length; s++) {
+          grid[d][s] = flat[k++];
+        }
+      }
+      renderTable();
+    };
+
+    const clearGrid = () => {
+      if (!grid.length) return;
+      for (let d = 0; d < days.length; d++) {
+        for (let s = 0; s < slots.length; s++) {
+          grid[d][s] = "";
+        }
+      }
+      renderTable();
+    };
+
+    const save = () => {
+      const payload = { days, slots, subjects, grid };
+      localStorage.setItem("timetable_v1", JSON.stringify(payload));
+      alert("Saved.");
+    };
+
+    const load = () => {
+      const raw = localStorage.getItem("timetable_v1");
+      if (!raw) return alert("No saved timetable found.");
+      const data = JSON.parse(raw);
+      days = data.days || [];
+      slots = data.slots || [];
+      subjects = data.subjects || [];
+      grid = data.grid || [];
+      renderChips();
+      renderTable();
+    };
+
+    const exportCsv = () => {
+      if (!days.length || !slots.length) return alert("Build the timetable first.");
+      const rows = [];
+      rows.push(["Time \\ Day", ...days]);
+      for (let s = 0; s < slots.length; s++) {
+        const row = [slots[s]];
+        for (let d = 0; d < days.length; d++) {
+          row.push(grid[d][s] || "");
+        }
+        rows.push(row);
+      }
+      const csv = rows.map(r =>
+        r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")
+      ).join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "timetable.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    const resetAll = () => {
+      if (!confirm("Reset everything?")) return;
+      byId("daysInput").value = "";
+      byId("slotsInput").value = "";
+      byId("subjectsInput").value = "";
+      days = [];
+      slots = [];
+      subjects = [];
+      grid = [];
+      byId("timetable").innerHTML = "";
+      byId("subjectsChips").innerHTML = "";
+      localStorage.removeItem("timetable_v1");
+    };
+
+    // Events
+    byId("buildGridBtn").onclick = buildGrid;
+    byId("clearGridBtn").onclick = clearGrid;
+    byId("autoFillBtn").onclick = autoFill;
+    byId("shuffleBtn").onclick = shuffleGrid;
+    byId("saveBtn").onclick = save;
+    byId("loadBtn").onclick = load;
+    byId("exportCsvBtn").onclick = exportCsv;
+    byId("resetBtn").onclick = resetAll;
+
+    // Initial demo
+    window.addEventListener("DOMContentLoaded", () => {
+      byId("daysInput").value = "Mon, Tue, Wed, Thu, Fri";
+      byId("slotsInput").value = "9:00-10:00, 10:00-11:00, 11:00-12:00, 12:00-1:00";
+      byId("subjectsInput").value = "Math - Mr. Ali\nPhysics - Ms. Sara\nEnglish - Ms. Noor\nChemistry - Mr. Khan";
+      buildGrid();
+    });
+  </script>
+</body>
+</html>
